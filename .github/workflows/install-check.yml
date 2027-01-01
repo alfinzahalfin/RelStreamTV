@@ -22,10 +22,12 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - name: Start Android 11 with ARM translation
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sudo chmod 666 /dev/kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-30;google_apis;x86_64'
-          "$sdk/sdkmanager" "$image" "emulator" >/dev/null
+          "$sdk/sdkmanager" "$image" "emulator" "platform-tools" >/dev/null
           echo no | "$sdk/avdmanager" create avd -n check -k "$image" --force
           "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 240 adb wait-for-device || { tail -40 emulator.log; exit 1; }

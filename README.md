@@ -14,7 +14,7 @@ Mulai versi 1.5.3, paket Android memakai `com.relstream.tv`. Versi ini dipasang 
 
 ## Navigasi dan beranda
 
-- Di **Settings → Appearance → Navigation bar**, aktifkan **Top center navigation** untuk memindahkan menu ke tengah atas. Matikan opsi ini untuk memakai menu samping.
+- Di **Settings → Appearance → Home → Navigation bar**, aktifkan **Top center navigation** untuk memindahkan menu ke tengah atas. Matikan opsi ini untuk memakai menu samping.
 - Saat banner beranda aktif, sorot poster sebentar untuk membaca sinopsis jika sumber menyediakannya.
 
 ## Pengembangan
