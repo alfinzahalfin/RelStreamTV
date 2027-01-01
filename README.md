@@ -1,6 +1,6 @@
 # RelStreamTV
 
-Fork dari [Streamlah](https://github.com/Latrixz/streamlah) dengan perbaikan deteksi ekstensi NSFW dan pemutaran SkyStream. Nama aplikasi di layar masih Streamlah. Tautan unduhan Streamlah di bawah mengarah ke versi asli dan belum memuat perubahan fork ini.
+Fork dari [Streamlah](https://github.com/Latrixz/streamlah) dengan perbaikan deteksi ekstensi NSFW dan pemutaran SkyStream. Unduh APK Android TV dari [rilis RelStreamTV](https://github.com/alfinzahalfin/RelStreamTV/releases/latest). Tautan unduhan Streamlah di bawah mengarah ke versi asli dan belum memuat perubahan fork ini.
 
 **Mengakses ekstensi NSFW di Android TV**
 

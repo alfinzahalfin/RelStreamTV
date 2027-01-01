@@ -16,7 +16,7 @@ enum class UpdateStep { Idle, Down, Ready, Asked, Failed }
 
 /** A release's file at StreamLah's downloads, for GitHub's [github] address of it; null when it isn't a plain release file. */
 fun mirrored(tag: String, name: String, github: String): String? =
-    if (github == "https://github.com/$APP_REPO/releases/download/$tag/$name" && Regex("""v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?""").matches(tag) && Regex("""[0-9A-Za-z][0-9A-Za-z._-]*""").matches(name) && ".." !in name)
+    if (APP_REPO == "Latrixz/streamlah" && github == "https://github.com/$APP_REPO/releases/download/$tag/$name" && Regex("""v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?""").matches(tag) && Regex("""[0-9A-Za-z][0-9A-Za-z._-]*""").matches(name) && ".." !in name)
         "$DOWNLOADS/$tag/$name" else null
 
 /** "0.9.0-beta.2" after "0.9.0-beta.1", "0.9.0" after both. */
