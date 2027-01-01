@@ -577,7 +577,7 @@ private fun Extension(p: PluginInfo, repo: Repo, have: Installed?, nav: Nav, mod
             val said = if (broken) type.small.copy(color = Ink.chili) else type.small
             Row(verticalAlignment = Alignment.CenterVertically) {
             if (broken || working) Box(Modifier.padding(end = 6.dp).size(7.dp).background(if (broken) Ink.chili else good, RoundedCornerShape(4.dp)))
-            Txt(listOfNotNull(if (off) tr("Off") else null, if (broken) tr("Not working") else null, if (p.dart) tr("Can't run here") else if (p.status == 0) tr("Down") else if (newer != null) tr("Update") else null, if (p.forAdults) "NSFW" else null, p.language?.uppercase(), p.tvTypes?.filter { !it.equals("NSFW", true) }?.take(3)?.joinToString(", ") { typeName(it) }?.ifEmpty { null }).joinToString("  ·  "), said, Modifier.weight(1f, fill = false).alignByBaseline().padding(top = 2.dp))
+            Txt(listOfNotNull(if (off) tr("Off") else null, if (broken) tr("Not working") else null, if (p.dart) tr("Can't run here") else if (p.status == 0) tr("Down") else if (newer != null) tr("Update") else null, if (p.forAdults) "NSFW" else null, p.language?.uppercase(), p.tvTypes?.filterNot(::adultType)?.take(3)?.joinToString(", ") { typeName(it) }?.ifEmpty { null }).joinToString("  ·  "), said, Modifier.weight(1f, fill = false).alignByBaseline().padding(top = 2.dp))
             // Its version, by itself so that a long line before it is cut and not this: the one added, and the one an update brings.
             val now = repo.versionShown(have?.info ?: p); val next = newer?.let(repo::versionShown)?.takeIf { it != now }
             listOfNotNull(now, next).joinToString(" → ").ifEmpty { null }?.let { Txt("  ·  $it", said, Modifier.alignByBaseline().padding(top = 2.dp)) }

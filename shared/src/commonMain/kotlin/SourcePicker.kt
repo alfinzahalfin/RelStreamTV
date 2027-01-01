@@ -55,6 +55,7 @@ val kinds = listOf(
  * nor is it asked for TMDB's films ([seeks]).
  */
 fun kindsOf(s: Source): List<String> {
+    if (s.types.isNotEmpty() && s.types.all(::adultType)) return listOf("Movies")
     val animeOnly = s.types.isNotEmpty() && s.types.all { it in ANIME_KINDS }
     return kinds.filter { (k, t) -> s.types.any(t::contains) && !(animeOnly && k == "Movies") }.map { it.first }
 }
@@ -65,7 +66,7 @@ private val WATCHED_KINDS = kinds.first { it.first == "Series" }.second + FILM_K
  * Whether [s] may have a title looked for elsewhere, a [film] or a show, by what it says it has: not a source of audiobooks, music
  * or live channels, nor one of series alone (short dramas) for a film. One that says nothing may.
  */
-fun mayHave(s: Source, film: Boolean) = s.types.isEmpty() || s.types.any { it in if (film) FILM_KINDS else WATCHED_KINDS }
+fun mayHave(s: Source, film: Boolean) = s.types.all(::adultType) || s.types.any { it in if (film) FILM_KINDS else WATCHED_KINDS }
 
 data class SourceGroup(val language: String?, val sources: List<Source>)
 

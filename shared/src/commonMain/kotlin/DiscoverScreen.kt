@@ -736,7 +736,7 @@ private fun gives(o: Offer, mine: Installed?): List<Triple<ImageVector, String, 
             out += Triple(Icons.search, tr("Search"), tr("Find titles by name"))
         }
         else -> {
-            if (o.types.isNotEmpty()) out += Triple(Icons.tv, tr("Kinds"), o.types.filter { !it.equals("NSFW", true) }.take(5).joinToString(", ") { typeName(it) })
+            if (o.types.isNotEmpty()) out += Triple(Icons.tv, tr("Kinds"), o.types.filterNot(::adultType).take(5).joinToString(", ") { typeName(it) })
             out += Triple(Icons.search, tr("Search"), tr("Find titles by name"))
             out += Triple(Icons.play, tr("Streams"), tr("Plays inside Streamlah"))
         }

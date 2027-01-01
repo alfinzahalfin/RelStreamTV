@@ -2175,8 +2175,9 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         if (source.server != null) return library.shelf(source).details(t)
         if (source.sky) {
             val value = sky.call(skyOf(source), "load", listOf(t.url), 45_000)
-            SkyParts.ready(value).forEach { (k, v) -> skyReady[source.id + "|" + k] = v }
-            return SkyParts.details(value, t, source)
+            val details = SkyParts.details(value, t, source)
+            SkyParts.ready(value, details.movieData).forEach { (k, v) -> skyReady[source.id + "|" + k] = v }
+            return details
         }
         if (source.novel) return NovelParts.details(novels.call(skyOf(source), "novel", JsonArray(listOf(JsonPrimitive(t.url))), 90_000), t, source)
         if (source.myo) return MangayomiParts.details(myoCall(source, "detail", listOf(JsonPrimitive(t.url), JsonPrimitive(t.name)), 90_000), t, source)
@@ -2202,7 +2203,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             (platform.now() - asked).let { if (it >= 3000) noteExtension("${source.name}: a title's page took ${it / 1000}.${it % 1000 / 100} s") }
             Details(
                 t.copy(name = o.str("name") ?: t.name, poster = o.str("posterUrl") ?: t.poster, posterHeaders = o.map("posterHeaders") ?: t.posterHeaders,
-                    year = o.int("year") ?: t.year, score = o.num("score") ?: t.score, type = o.str("type") ?: t.type),
+                    year = o.int("year") ?: t.year, score = o.num("score") ?: t.score, type = o.cloudPlaybackType(t.type)),
                 o.str("plot"), o.str("backgroundPosterUrl"), o.strings("tags"), o.int("duration"), o.str("dataUrl"),
                 o.arr("episodes").map { it.jsonObject }.mapNotNull { e ->
                     Episode(e.str("name"), e.int("season"), e.int("episode"), e.str("data") ?: return@mapNotNull null, e.str("posterUrl"), e.str("description"), e.str("dub")?.takeIf { it != "None" })
@@ -7120,6 +7121,12 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         if (whole is JsonArray) whole.mapNotNull { it as? JsonObject }.takeIf(VegaParts::isList)?.let { return@withContext VegaParts.repo(url, it) }
         // LNReader's lists are their plugins alone, with no name around them.
         if (whole is JsonArray) whole.mapNotNull { it as? JsonObject }.takeIf(NovelParts::isList)?.let { return@withContext NovelParts.repo(url, it) }
+        // A direct CloudStream plugins.json or SkyStream list has no repo.json wrapper.
+        if (whole is JsonArray) {
+            val entries = whole.filterIsInstance<JsonObject>()
+            if (entries.any { it["internalName"] != null && it["url"] != null } || SkyParts.isList(entries))
+                return@withContext videoRepo(url, JsonObject(emptyMap()), entries)
+        }
         val o = whole.jsonObject
         // A Stremio add-on or a Nuvio list given here is one of those, not an empty list of extensions.
         // SkyStream's may name other lists of its own instead ("repos"): theirs are read, one step down.
@@ -7131,10 +7138,15 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             else -> IllegalArgumentException("not a list")
         }
         val entries = (inner ?: o.strings("pluginLists")).map { list -> async { (json.parseToJsonElement(platform.fetch(list)) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } } }.awaitAll().flatten()
+        videoRepo(url, o, entries)
+    }
+
+    private fun videoRepo(url: String, o: JsonObject, entries: List<JsonObject>): Repo {
         // SkyStream's plugins (by packageName), or CloudStream's extensions (by internalName).
         val sky = SkyParts.isList(entries)
-        val plugins = if (sky) entries.mapNotNull(SkyParts::plugin) else json.decodeFromJsonElement<List<PluginInfo>>(JsonArray(entries))
-        Repo(url, o.str("name") ?: url, o.str("iconUrl"), plugins.distinctBy { it.internalName }, o.str("description")?.trim()?.takeIf { it.isNotEmpty() }, sky = sky)
+        val plugins = if (sky) entries.mapNotNull(SkyParts::plugin) else entries.mapNotNull { json.cloudPlugin(it) }
+        require(entries.isEmpty() || plugins.isNotEmpty()) { "No valid extensions in this list" }
+        return Repo(url, o.str("name") ?: url, o.str("iconUrl"), plugins.distinctBy { it.internalName }, o.str("description")?.trim()?.takeIf { it.isNotEmpty() }, sky = sky)
     }
     /**
      * Whether a list named as Mihon's is Aidoku's (its sources, Rust made WebAssembly, aren't run here): by its address alone

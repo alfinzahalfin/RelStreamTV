@@ -233,6 +233,7 @@ fun purposesOf(types: List<String>): List<Purpose> {
         "subtitles" -> out += Purpose.Subtitles
         "movie", "movies", "tvseries", "series", "cartoon", "cartoons", "documentary" -> out += Purpose.Films
     }
+    if (types.isNotEmpty() && types.all(::adultType)) out += Purpose.Films
     return Purpose.entries.filter { it in out }
 }
 

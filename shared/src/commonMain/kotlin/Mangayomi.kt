@@ -55,7 +55,7 @@ object MangayomiParts {
         }
         return PluginInfo(
             "myo-" + kind.lowercase() + "-" + id, name, code, NovelParts.version(o.s("version")), 1, o.s("notes"), lang, o.s("iconUrl"), listOf(kind),
-            o.b("isNsfw"), sites = listOfNotNull(o.s("baseUrl")), myo = source.toString(), dart = language == 0,
+            o.adultFlag(), sites = listOfNotNull(o.s("baseUrl")), myo = source.toString(), dart = language == 0,
         )
     }
 

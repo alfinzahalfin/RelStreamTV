@@ -26,6 +26,7 @@ object SkyParts {
 
     /** Its kinds, as CloudStream names them, which is how sources are sorted here. */
     fun kinds(categories: List<String>) = categories.map { c ->
+        if (adultType(c)) return@map "NSFW"
         when (c.lowercase().replace(Regex("[^a-z]"), "")) {
             "movie", "movies", "film", "films" -> "Movie"
             "tv", "series", "tvseries", "tvshow", "tvshows", "show", "shows" -> "TvSeries"
@@ -43,7 +44,8 @@ object SkyParts {
     fun plugin(o: JsonObject): PluginInfo? {
         val id = o.s("packageName") ?: return null
         return PluginInfo(id, o.s("name") ?: id, o.s("url") ?: return null, o.n("version")?.toInt() ?: 1, o.n("status")?.toInt() ?: 1,
-            o.s("description"), o.words("languages", "language", "lang").firstOrNull(), o.s("iconUrl"), kinds(o.words("categories", "types", "tvTypes")).ifEmpty { listOf("Movie") })
+            o.s("description"), o.words("languages", "language", "lang").firstOrNull(), o.s("iconUrl"), kinds(o.words("categories", "types", "tvTypes")).ifEmpty { listOf("Movie") },
+            nsfw = o.adultFlag() || listOf("categories", "types", "tvTypes").any { o.words(it).any(::adultType) })
     }
 
     /** What a source of this plugin is called and shows. */
@@ -53,7 +55,7 @@ object SkyParts {
     )
 
     /** SkyStream's types, as titles here are typed. */
-    private fun kind(type: String?) = when (type?.lowercase()?.replace(Regex("[^a-z]"), "")) {
+    private fun kind(type: String?) = if (type != null && adultType(type)) "NSFW" else when (type?.lowercase()?.replace(Regex("[^a-z]"), "")) {
         null, "" -> null
         "movie", "movies" -> "Movie"
         "series", "tv", "tvseries" -> "TvSeries"
@@ -98,7 +100,7 @@ object SkyParts {
             Episode(e.s("name")?.let(::plainLabel), e.n("season")?.toInt()?.takeIf { it > 0 }, e.n("episode")?.toInt()?.takeIf { it > 0 }, e.s("url") ?: return@mapNotNull null,
                 e.s("posterUrl"), e.s("description")?.let(::plainLabel), dub(e.s("dubStatus")), e.n("date")?.toLong()?.let { uploadedAt(it.toString()) })
         }
-        val film = type == "Movie" || type == "AnimeMovie" || type == null && episodes.size <= 1
+        val film = type == "NSFW" || type == "Movie" || type == "AnimeMovie" || type == null && episodes.size <= 1
         val movie = if (film && episodes.size <= 1) episodes.firstOrNull()?.data ?: o.s("url") ?: t.url else null
         val ids = LinkedHashMap<String, String>()
         o.texts("syncData").forEach { (k, v) -> ids[k.lowercase().removeSuffix("id").removeSuffix("_")] = v }
@@ -116,10 +118,10 @@ object SkyParts {
     }
 
     /** Streams a plugin put in its answer to load, to be played without asking it again; by what they play. */
-    fun ready(value: JsonElement?): Map<String, JsonArray> {
+    fun ready(value: JsonElement?, movieData: String? = null): Map<String, JsonArray> {
         val o = value as? JsonObject ?: return emptyMap()
         val out = HashMap<String, JsonArray>()
-        (o["streams"] as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { s -> o.s("url")?.let { out[it] = s } }
+        (o["streams"] as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { s -> (movieData ?: o.s("url"))?.let { out[it] = s } }
         o["episodes"].objects().forEach { e -> (e["streams"] as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { s -> e.s("url")?.let { out[it] = s } } }
         return out
     }

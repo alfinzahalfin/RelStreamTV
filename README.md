@@ -1,3 +1,18 @@
+# RelStreamTV
+
+Fork dari [Streamlah](https://github.com/Latrixz/streamlah) dengan perbaikan deteksi ekstensi NSFW dan pemutaran SkyStream. Nama aplikasi di layar masih Streamlah. Tautan unduhan Streamlah di bawah mengarah ke versi asli dan belum memuat perubahan fork ini.
+
+**Mengakses ekstensi NSFW di Android TV**
+
+1. Buka **Settings**. Jika **Private space** belum terlihat, fokuskan logo di bagian paling bawah lalu tekan **OK** tujuh kali dengan cepat.
+2. Pilih **Private space → Open private space**. Masukkan kata sandi ruang yang sudah ada atau buat kata sandi baru.
+3. Di dalam ruang privat, buka **Extensions** dan tambahkan atau perbarui daftar ekstensi tepercaya. CloudStream dan SkyStream juga bisa memakai URL daftar plugin JSON langsung.
+4. Gunakan **NSFW only** jika tersedia. Pasang ekstensi dan buka video dari sumbernya.
+
+Penandaan mengikuti metadata ekstensi. Sumber tanpa penanda NSFW bisa luput dari filter. Fork ini tidak menyertakan sumber media.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">

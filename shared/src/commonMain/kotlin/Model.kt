@@ -42,12 +42,12 @@ data class PluginInfo(
     /** One of Sora's modules: run as a Mangayomi extension is, over sora.js ([myo] says which kind and where its manifest is). */ val sora: Boolean = false,
 ) {
     /** For adults: marked so by a manga or anime list, or a CloudStream or SkyStream extension of the kind NSFW. */
-    val forAdults get() = nsfw || tvTypes.orEmpty().any { it.equals("NSFW", true) }
+    val forAdults get() = nsfw || tvTypes.orEmpty().any(::adultType)
     /**
      * For adults and nothing else, as far as its list can say: Mihon's older lists (index.min.json) and others have one mark for
      * that and for a site that merely has some too (AnimePahe, KissKH), so theirs isn't proof.
      */
-    val onlyAdults get() = adultOnly || !tvTypes.isNullOrEmpty() && tvTypes.all { it.equals("NSFW", true) }
+    val onlyAdults get() = adultOnly || !tvTypes.isNullOrEmpty() && tvTypes.all { it.trim().equals("NSFW", true) }
 }
 
 /** A provider of an installed plugin, as last seen: shown before the engine runs. */

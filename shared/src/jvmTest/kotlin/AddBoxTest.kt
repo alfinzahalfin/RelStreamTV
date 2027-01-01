@@ -46,6 +46,12 @@ class AddBoxTest {
         return Store(p, scope).also { runBlocking { it.start().join() } }
     }
 
+    @Test fun directCloudList() = runBlocking {
+        val repo = store().readList("https://cs.example/plugins.json")
+        assertEquals(listOf("Naughty"), repo.plugins.filter { it.forAdults }.map { it.internalName })
+        assertEquals(3, repo.plugins.size)
+    }
+
     /** Mornye's repository, by its page on GitHub, is its list of music sources. */
     @Test fun mornyesRepository() {
         val l = assertIs<LinkIs.OfMusic>(runBlocking { store().whatIs("https://github.com/mornyeapp/Mornye-Extension") })
