@@ -1,0 +1,58 @@
+name: Android 11 install check
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to verify
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Get signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.apk' -p SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Start Android 11 with ARM translation
+        run: |
+          sudo chmod 666 /dev/kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-30;google_apis;x86_64'
+          "$sdk/sdkmanager" "$image" "emulator" >/dev/null
+          echo no | "$sdk/avdmanager" create avd -n check -k "$image" --force
+          "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 240 adb wait-for-device || { tail -40 emulator.log; exit 1; }
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell getprop ro.build.version.release
+          adb shell getprop ro.product.cpu.abilist
+          adb shell wm size 1920x1080
+          adb shell wm density 320
+      - name: Install and launch
+        run: |
+          set -eo pipefail
+          for file in *.apk; do
+            echo "$file"
+            adb install --no-streaming -r "$file"
+          done
+          pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package:\(com\.relstream\.tv\|com\.alfinzahalfin\.relstreamtv\)$/\1/p')
+          test -n "$pkg"
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+          sleep 15
+          adb logcat -d -b crash | tail -50
+          adb shell pidof "$pkg"
+          adb exec-out screencap -p > home.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: install-check
+          path: |
+            home.png
+            emulator.log
+          retention-days: 2
