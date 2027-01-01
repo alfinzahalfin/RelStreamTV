@@ -913,6 +913,7 @@ fun SettingPage(page: Part, nav: Nav) {
                         aside(tr("At least one stays"))
                     }
                     heading(tr("Tabs"))
+                    if (Lite.on || store.platform.isTv) switch(if (Lang.code == "id") "Navigasi tengah atas" else "Top center navigation", p.tvTopNavigation) { it.copy(tvTopNavigation = !it.tvTopNavigation) }
                     choice(tr("Start on"), p.tabs(mobile).filter { it != Tab.Settings }, p.start.takeIf { it in p.tabs(mobile) } ?: Tab.Home, { it.label }) { x -> store.setPrefs { it.copy(start = x) } }
                     // One switch a tab, by its own name; what always stays, said once below them.
                     for (t in Tab.entries.filter { it.optional(mobile) }) switch(t.label, t !in p.hiddenTabs) { it.copy(hiddenTabs = if (t in it.hiddenTabs) it.hiddenTabs - t else it.hiddenTabs + t) }

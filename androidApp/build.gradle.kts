@@ -7,7 +7,7 @@ val appCode = appVersion.split('-', limit = 2).let { parts -> parts[0].split('.'
 val keys = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 android {
     namespace = "com.streamlah.app"; compileSdk = 37
-    defaultConfig { applicationId = "com.alfinzahalfin.relstreamtv"; minSdk = 23; targetSdk = 36; versionCode = appCode; versionName = appVersion; manifestPlaceholders["appLabel"] = "Streamlah"; manifestPlaceholders["lite"] = "false" }
+    defaultConfig { applicationId = "com.relstream.tv"; minSdk = 23; targetSdk = 36; versionCode = appCode; versionName = appVersion; manifestPlaceholders["appLabel"] = "Streamlah"; manifestPlaceholders["lite"] = "false" }
     // Android 6 (API 23) lacks some of Java 8's library: desugaring brings it in, for the whole app.
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17; isCoreLibraryDesugaringEnabled = true }
     lint { checkDependencies = true; abortOnError = false; checkOnly += "NewApi" }
@@ -26,8 +26,9 @@ android {
     // Streamlah TV to try beside the person's own, as trial is the whole app's.
     create("tvTrial") { initWith(getByName("tv")); applicationIdSuffix = ".test"; versionNameSuffix = "-test"; manifestPlaceholders["appLabel"] = "Streamlah TV Test"; matchingFallbacks += "release" } }
     sourceSets.getByName("tvTrial").baselineProfiles.srcDir("src/tv/baselineProfiles")
-    splits { abi { isEnable = true; reset(); include("armeabi-v7a", "arm64-v8a"); isUniversalApk = false } }
-    packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module.bak",
+    splits { abi { isEnable = true; reset(); include("armeabi-v7a", "arm64-v8a"); isUniversalApk = true } }
+    packaging { jniLibs.useLegacyPackaging = true
+        resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module.bak",
         // Tables of a signature scheme nothing here signs with (Bouncy Castle's Picnic), 1.2 MB.
         "org/bouncycastle/pqc/crypto/picnic/**") }
 }

@@ -75,6 +75,16 @@ fun TvHome(nav: Nav) {
     // wide picture is found as Spotlight's top finds it, once the remote rests on it: TMDB's by its name, else its page's own, else
     // TMDB's by the ids its page gives. Not in a private space, which asks TMDB nothing.
     val pictures = coil3.compose.LocalPlatformContext.current
+    val selected = shown?.takeIf { it.channel == null }?.title
+    var synopsis by remember(selected?.key) { mutableStateOf(selected?.let { store.known(it)?.plot }) }
+    LaunchedEffect(selected?.key, store.prefs.banner) {
+        val t = selected ?: return@LaunchedEffect
+        if (!store.prefs.banner || !synopsis.isNullOrBlank() || t.type == "Live") return@LaunchedEffect
+        delay(250)
+        try { synopsis = store.details(t).plot }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { /* Some sources only provide artwork. */ }
+    }
     LaunchedEffect(shown) {
         val l = shown?.takeIf { !it.wide && it.channel == null && store.space == null } ?: return@LaunchedEffect
         val t = l.title
@@ -155,7 +165,7 @@ fun TvHome(nav: Nav) {
         // The top gives way to bigger posters, so a row of them is seen whole under it; where too little of it would be left, it goes.
         val heroH = if (!store.prefs.banner) 0.dp else minOf(maxHeight * (if (store.prefs.bannerSize == BannerSize.Low) .38f else .52f), maxHeight - cardW * 1.5f - maxOf(above, 36.dp + names) - if (look.names == Names.Below) 30.dp else 10.dp).takeIf { it >= 158.dp } ?: 0.dp
         val edge = 48.dp
-        if (heroH > 0.dp) TvHero(shown, Modifier.fillMaxWidth().height(heroH).testTag("tvTop"))
+        if (heroH > 0.dp) TvHero(shown, synopsis?.trim()?.takeIf { it.isNotEmpty() }, Modifier.fillMaxWidth().height(heroH).testTag("tvTop"))
         Column(Modifier.fillMaxSize()) {
             // The source and the category, at the top: Up from the first row comes to them.
             Row(Modifier.fillMaxWidth().padding(start = edge, end = edge, top = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -251,7 +261,7 @@ private fun titleLead(t: Title, kicker: String) =
 
 /** The still top: the picture at the right, faded into the page by one gradient drawn once, the words at the left. */
 @Composable
-private fun TvHero(lead: TvLead?, modifier: Modifier) {
+private fun TvHero(lead: TvLead?, synopsis: String?, modifier: Modifier) {
     val type = LocalType.current
     BoxWithConstraints(modifier) {
         val w = maxWidth; val h = maxHeight
@@ -285,14 +295,18 @@ private fun TvHero(lead: TvLead?, modifier: Modifier) {
         if (lead != null) key(lead) {
             val l = lead
             // Low (chosen so, or beside bigger posters): fewer words, so none lies under the line at the top.
-            val low = h < 200.dp
+            val low = h < 220.dp
+            val compact = synopsis != null && h < 266.dp
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 48.dp, bottom = if (low) 12.dp else 20.dp).widthIn(max = w * .5f)) {
-                    if (!low) Txt(l.kicker.uppercase(), type.small.copy(color = Ink.pandan, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp), maxLines = 1)
-                    Txt(l.title.name, type.hero.copy(color = Ink.ivory, fontSize = if (low) 28.sp else 40.sp, lineHeight = if (low) 32.sp else 44.sp, fontWeight = FontWeight.Black), Modifier.padding(top = 6.dp), maxLines = if (h < 240.dp) 1 else 2)
-                    if (l.line.isNotEmpty()) Row(Modifier.padding(top = if (low) 8.dp else 12.dp), Arrangement.spacedBy(8.dp)) {
+                    if (!low && !compact) Txt(l.kicker.uppercase(), type.small.copy(color = Ink.pandan, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp), maxLines = 1)
+                    Txt(l.title.name, type.hero.copy(color = Ink.ivory, fontSize = if (low || compact) 26.sp else 38.sp, lineHeight = if (low || compact) 30.sp else 42.sp, fontWeight = FontWeight.Black), Modifier.padding(top = 6.dp), maxLines = if (h < 240.dp || synopsis != null && h < 320.dp) 1 else 2)
+                    if (l.line.isNotEmpty() && (synopsis == null || h >= 205.dp)) Row(Modifier.padding(top = if (low) 8.dp else 12.dp), Arrangement.spacedBy(8.dp)) {
                         for (bit in l.line) Box(Modifier.background(Ink.raised, RoundedCornerShape(6.dp)).padding(horizontal = 9.dp, vertical = 4.dp)) { Txt(bit, type.small.copy(color = Ink.ivory), maxLines = 1) }
                     }
+                    if (synopsis != null) Txt(remember(synopsis) { story(synopsis) },
+                        type.body.copy(color = Ink.ivory.copy(alpha = .88f), fontSize = 14.sp, lineHeight = 18.sp),
+                        Modifier.padding(top = 6.dp), maxLines = if (h >= 290.dp) 3 else if (h >= 170.dp) 2 else 1)
                 }
             }
         }

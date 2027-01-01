@@ -1102,7 +1102,39 @@ private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder) {
     CompositionLocalProvider(LocalPageGround provides lit) { Box {
     // The page kept for what lies over it here: a glass dock, and the categories.
     val pages = rememberBehind()
-    if (wide && !below) Row(root.keptBehind(pages)) {
+    if (wide && !below && (Lite.on || store.platform.isTv) && store.prefs.tvTopNavigation) Column(root.keptBehind(pages)) {
+        Box(Modifier.fillMaxWidth().clearOfTop().height(58.dp).padding(horizontal = 16.dp)) {
+            Box(Modifier.align(Alignment.CenterStart).avatarSpot(nav.flight, false).pressable(18.dp) { nav.openProfile(store) }) {
+                Avatar(store.profile, 34.dp, moving = store.cornerMoves, plain = store.plainCorner)
+                RequestDot(Modifier.align(Alignment.TopEnd))
+            }
+            Row(Modifier.align(Alignment.Center).padding(horizontal = 44.dp).focusProperties {
+                onEnter = { if (nav.tab in shownTabs) rail.getValue(nav.tab).requestFocus() }
+            }.focusGroup(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                for (t in shownTabs) {
+                    val active = nav.tab == t
+                    val shape = RoundedCornerShape(20.dp)
+                    val ink = if (active) Ink.on else Ink.ivory
+                    Row(Modifier.weight(1f, fill = false).focusRequester(rail.getValue(t))
+                        .then(if (t == Tab.Home) Modifier.onGloballyPositioned { nav.mediaAt = it.positionInRoot().y } else Modifier)
+                        .focusProperties { down = MusicFocus.page }
+                        .pressable(20.dp, onLong = if (t == Tab.Home) ({ nav.homeButton(held = true) }) else null) {
+                            if (t == Tab.Home) nav.homeButton() else {
+                                if (t == Tab.Search) nav.openSearch(store)
+                                nav.mediaOpen = false
+                                if (t == Tab.Library && active) { nav.downloadsPart = false; nav.shelfOver = null }
+                                nav.tab = t
+                            }
+                        }.background(if (active) Ink.pandan else Color.Transparent, shape).padding(horizontal = 12.dp, vertical = 9.dp),
+                        Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                        TabIcon(t, 18.dp, ink)
+                        Txt(tabLabel(t), LocalType.current.small.copy(color = ink), maxLines = 1)
+                    }
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(MusicFocus.page).focusRestorer(nav.entry).focusGroup()) { content() }
+    } else if (wide && !below) Row(root.keptBehind(pages)) {
         // Clear of the side a phone on its side has its camera and rounded corner on: there, the dock was half under them, and hard to press.
         BoxWithConstraints(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))) {
         val low = maxHeight < 460.dp

@@ -464,6 +464,7 @@ data class Prefs(
     /** A TV asked once, as it starts, which look it is to have: Smooth or the full one (LookChoice.kt). This device's. */
     val lookAsked: Boolean = false,
     val graphics: Graphics = Graphics.Auto, val room: Room = Room.Ink, val accent: Accent = Accent.Lime, val start: Tab = Tab.Home, val names: Names = Names.Below,
+    val tvTopNavigation: Boolean = false,
     /** A phone's tabs at the bottom. */
     val dock: Dock = Dock.Classic,
     /** The tabs slide away while the page scrolls, either way, and back once it stops (not [Dock.Adaptive], which grows small instead). */
