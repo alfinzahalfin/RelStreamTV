@@ -28,9 +28,15 @@ jobs:
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-30;google_apis;x86_64'
           "$sdk/sdkmanager" "$image" "emulator" "platform-tools" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n check -k "$image" --force
+          find "$HOME" -name check.ini -print
+          export ANDROID_AVD_HOME="$(dirname "$(find "$HOME" -name check.ini -print -quit)")"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep check
           "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 240 adb wait-for-device || { tail -40 emulator.log; exit 1; }
+          sleep 5; kill -0 $! || { tail -40 emulator.log; exit 1; }
+          timeout 100 adb wait-for-device || { tail -40 emulator.log; exit 1; }
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell getprop ro.build.version.release
           adb shell getprop ro.product.cpu.abilist
