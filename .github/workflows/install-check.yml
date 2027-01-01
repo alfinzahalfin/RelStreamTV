@@ -51,7 +51,10 @@ jobs:
           done
           pkg=$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package:\(com\.relstream\.tv\|com\.alfinzahalfin\.relstreamtv\)$/\1/p')
           test -n "$pkg"
-          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+          component=$(adb shell cmd package resolve-activity --brief --query-flags 0 -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg" | tr -d '\r' | tail -1)
+          echo "TV launcher $component"
+          adb shell dumpsys package "$pkg" | grep -E 'AppActivity|LEANBACK_LAUNCHER|primaryCpuAbi' || true
+          adb shell am start -W -n "$pkg/com.streamlah.app.AppActivity" -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER
           sleep 15
           adb logcat -d -b crash | tail -50
           adb shell pidof "$pkg"
